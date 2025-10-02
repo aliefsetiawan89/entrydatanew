@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entri Data Siswa</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding-top: 50px;
+        }
+
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box; /* Penting agar padding tidak menambah lebar */
+        }
+
+        button {
+            background-color: #5cb85c;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        button:hover {
+            background-color: #4cae4c;
+        }
+
+        #data-output {
+            margin-top: 20px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            background-color: #e9ecef;
+        }
+
+        #data-output h3 {
+            margin-top: 0;
+            color: #333;
+        }
+
+        .data-item {
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Formulir Entri Data Siswa</h2>
+        
+        <form id="dataForm">
+            <div class="form-group">
+                <label for="nama">Nama Siswa:</label>
+                <input type="text" id="nama" name="nama" required>
+            </div>
+
+            <div class="form-group">
+                <label for="nis">NIS (Nomor Induk Siswa):</label>
+                <input type="text" id="nis" name="nis" required pattern="\d+" title="Hanya angka yang diperbolehkan">
+            </div>
+
+            <div class="form-group">
+                <label for="kelas">Kelas:</label>
+                <select id="kelas" name="kelas" required>
+                    <option value="">Pilih Kelas</option>
+                    <option value="X">X</option>
+                    <option value="XI">XI</option>
+                    <option value="XII">XII</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="jurusan">Jurusan:</label>
+                <select id="jurusan" name="jurusan" required>
+                    <option value="">Pilih Jurusan</option>
+                    <option value="IPA">Ilmu Pengetahuan Alam (IPA)</option>
+                    <option value="IPS">Ilmu Pengetahuan Sosial (IPS)</option>
+                    <option value="Bahasa">Bahasa</option>
+                    <option value="TKJ">Teknik Komputer Jaringan (TKJ)</option>
+                    <option value="Akuntansi">Akuntansi</option>
+                </select>
+            </div>
+
+            <button type="submit">Simpan Data</button>
+        </form>
+
+        <div id="data-output" style="display: none;">
+            <h3>Data Terakhir yang Disimpan:</h3>
+            <div class="data-item"><strong>Nama:</strong> <span id="output-nama"></span></div>
+            <div class="data-item"><strong>NIS:</strong> <span id="output-nis"></span></div>
+            <div class="data-item"><strong>Kelas:</strong> <span id="output-kelas"></span></div>
+            <div class="data-item"><strong>Jurusan:</strong> <span id="output-jurusan"></span></div>
+        </div>
+    </div>
+
+    <script>
+        // Ambil elemen form
+        const dataForm = document.getElementById('dataForm');
+        // Ambil elemen output
+        const dataOutputDiv = document.getElementById('data-output');
+        
+        // Tambahkan event listener untuk submit form
+        dataForm.addEventListener('submit', function(event) {
+            // Mencegah form melakukan reload halaman (perilaku default)
+            event.preventDefault();
+
+            // Ambil nilai dari setiap input
+            const nama = document.getElementById('nama').value;
+            const nis = document.getElementById('nis').value;
+            const kelas = document.getElementById('kelas').value;
+            const jurusan = document.getElementById('jurusan').value;
+
+            // Tampilkan data yang diinput ke area output
+            document.getElementById('output-nama').textContent = nama;
+            document.getElementById('output-nis').textContent = nis;
+            document.getElementById('output-kelas').textContent = kelas;
+            document.getElementById('output-jurusan').textContent = jurusan;
+
+            // Tampilkan div output
+            dataOutputDiv.style.display = 'block';
+
+            // Opsional: Reset form setelah data ditampilkan
+            dataForm.reset();
+
+            // Dalam implementasi nyata (backend), data ini akan dikirim 
+            // menggunakan AJAX/Fetch ke server untuk disimpan di database.
+            
+            alert('Data siswa berhasil disimpan (secara lokal di browser). Cek bagian "Data Terakhir yang Disimpan".');
+        });
+    </script>
+</body>
+</html>
