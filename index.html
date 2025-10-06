@@ -21,7 +21,7 @@
             border-radius: 8px;
             box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
             width: 100%;
-            max-width: 500px;
+            max-width: 600px;
         }
 
         h2 {
@@ -46,7 +46,13 @@
             padding: 10px;
             border: 1px solid #ccc;
             border-radius: 4px;
-            box-sizing: border-box; /* Penting agar padding tidak menambah lebar */
+            box-sizing: border-box;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #5cb85c;
+            box-shadow: 0 0 5px rgba(92, 184, 92, 0.3);
         }
 
         button {
@@ -58,10 +64,22 @@
             cursor: pointer;
             font-size: 16px;
             width: 100%;
+            margin-bottom: 10px;
         }
 
         button:hover {
             background-color: #4cae4c;
+        }
+
+        .clear-btn {
+            background-color: #d9534f;
+            width: auto;
+            padding: 8px 20px;
+            margin-top: 10px;
+        }
+
+        .clear-btn:hover {
+            background-color: #c9302c;
         }
 
         #data-output {
@@ -70,6 +88,7 @@
             border: 1px solid #ddd;
             border-radius: 4px;
             background-color: #e9ecef;
+            display: none;
         }
 
         #data-output h3 {
@@ -77,8 +96,54 @@
             color: #333;
         }
 
+        #last-entry {
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
         .data-item {
             margin-bottom: 5px;
+        }
+
+        #students-list {
+            margin-top: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background-color: #f4f4f4;
+            font-weight: bold;
+        }
+
+        .warning {
+            color: #d9534f;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .success {
+            color: #5cb85c;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .no-data {
+            text-align: center;
+            color: #666;
+            font-style: italic;
         }
     </style>
 </head>
@@ -87,20 +152,20 @@
     <div class="container">
         <h2>Formulir Entri Data Siswa</h2>
         
-        <form id="dataForm">
+        <form id="dataForm" aria-label="Form entri data siswa">
             <div class="form-group">
                 <label for="nama">Nama Siswa:</label>
-                <input type="text" id="nama" name="nama" required>
+                <input type="text" id="nama" name="nama" required aria-label="Nama siswa">
             </div>
 
             <div class="form-group">
                 <label for="nis">NIS (Nomor Induk Siswa):</label>
-                <input type="text" id="nis" name="nis" required pattern="\d+" title="Hanya angka yang diperbolehkan">
+                <input type="text" id="nis" name="nis" required pattern="\d{1,10}" title="Hanya angka (maksimal 10 digit) yang diperbolehkan" maxlength="10" aria-label="NIS siswa">
             </div>
 
             <div class="form-group">
                 <label for="kelas">Kelas:</label>
-                <select id="kelas" name="kelas" required>
+                <select id="kelas" name="kelas" required aria-label="Kelas siswa">
                     <option value="">Pilih Kelas</option>
                     <option value="X">X</option>
                     <option value="XI">XI</option>
@@ -110,7 +175,7 @@
 
             <div class="form-group">
                 <label for="jurusan">Jurusan:</label>
-                <select id="jurusan" name="jurusan" required>
+                <select id="jurusan" name="jurusan" required aria-label="Jurusan siswa">
                     <option value="">Pilih Jurusan</option>
                     <option value="IPA">Ilmu Pengetahuan Alam (IPA)</option>
                     <option value="IPS">Ilmu Pengetahuan Sosial (IPS)</option>
@@ -120,52 +185,200 @@
                 </select>
             </div>
 
-            <button type="submit">Simpan Data</button>
+            <button type="submit">Simpan Data ke Spreadsheet</button>
+            <button type="button" class="clear-btn" id="clearAll" style="display: none;">Hapus Data Lokal</button>
         </form>
 
-        <div id="data-output" style="display: none;">
+        <div id="data-output">
             <h3>Data Terakhir yang Disimpan:</h3>
-            <div class="data-item"><strong>Nama:</strong> <span id="output-nama"></span></div>
-            <div class="data-item"><strong>NIS:</strong> <span id="output-nis"></span></div>
-            <div class="data-item"><strong>Kelas:</strong> <span id="output-kelas"></span></div>
-            <div class="data-item"><strong>Jurusan:</strong> <span id="output-jurusan"></span></div>
+            <div id="last-entry">
+                <div class="data-item"><strong>Nama:</strong> <span id="output-nama"></span></div>
+                <div class="data-item"><strong>NIS:</strong> <span id="output-nis"></span></div>
+                <div class="data-item"><strong>Kelas:</strong> <span id="output-kelas"></span></div>
+                <div class="data-item"><strong>Jurusan:</strong> <span id="output-jurusan"></span></div>
+            </div>
+
+            <div id="students-list">
+                <h4>Daftar Siswa Lokal (Fallback):</h4>
+                <div id="list-content" class="no-data">Belum ada data siswa yang disimpan secara lokal.</div>
+            </div>
+            <div id="warning" class="warning" style="display: none;"></div>
+            <div id="success-msg" class="success" style="display: none;"></div>
         </div>
     </div>
 
     <script>
-        // Ambil elemen form
+        // Konfigurasi: Ganti dengan URL web app Google Apps Script Anda
+        const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbwlKJ2w5EPiliFbzn11qg5VVBrecdxOgZzpDEviThQM_6b0sPoTbgt1TSEKl5XQukcdiAKfycbwlKJ2w5EPiliFbzn11qg5VVBrecdxOgZzpDEviThQM_6b0sPoTbgt1TSEKl5XQukcdiAA/[]/exec'; // Ganti [ID_EXEC] dengan ID dari deploy
+
+        // Ambil elemen form dan output
         const dataForm = document.getElementById('dataForm');
-        // Ambil elemen output
         const dataOutputDiv = document.getElementById('data-output');
-        
-        // Tambahkan event listener untuk submit form
-        dataForm.addEventListener('submit', function(event) {
-            // Mencegah form melakukan reload halaman (perilaku default)
+        const clearAllBtn = document.getElementById('clearAll');
+        const warningDiv = document.getElementById('warning');
+        const successDiv = document.getElementById('success-msg');
+        const listContent = document.getElementById('list-content');
+
+        // Fungsi untuk mendapatkan teks lengkap dari select (untuk tampilan)
+        function getSelectedText(selectId) {
+            const select = document.getElementById(selectId);
+            return select.options[select.selectedIndex].text;
+        }
+
+        // Fungsi untuk menyimpan data ke localStorage (fallback untuk daftar lokal)
+        function saveToLocalStorage(data) {
+            let students = JSON.parse(localStorage.getItem('students')) || [];
+            // Cek duplikat NIS di lokal
+            if (students.some(student => student.nis === data.nis)) {
+                showWarning('NIS sudah ada di data lokal! Data tidak disimpan secara lokal.');
+                return false;
+            }
+            students.push(data);
+            localStorage.setItem('students', JSON.stringify(students));
+            return true;
+        }
+
+        // Fungsi untuk mengirim data ke Google Spreadsheet
+        async function saveToSpreadsheet(data) {
+            try {
+                const response = await fetch(WEB_APP_URL, {
+                    method: 'POST',
+                    mode: 'no-cors', // Karena Google Apps Script, gunakan no-cors untuk menghindari CORS error
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                // Karena no-cors, kita tidak bisa baca response. Asumsikan sukses jika tidak error.
+                // Untuk validasi lebih baik, gunakan CORS-enabled endpoint jika memungkinkan.
+                return { status: 'success', message: 'Data berhasil dikirim ke spreadsheet!' };
+            } catch (error) {
+                return { status: 'error', message: 'Gagal mengirim ke spreadsheet: ' + error.message + '. Periksa koneksi internet atau URL web app.' };
+            }
+        }
+
+        // Fungsi untuk menampilkan daftar siswa lokal
+        function displayStudents() {
+            const students = JSON.parse(localStorage.getItem('students')) || [];
+            if (students.length === 0) {
+                listContent.innerHTML = '<div class="no-data">Belum ada data siswa yang disimpan secara lokal.</div>';
+                return;
+            }
+
+            let tableHTML = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nama</th>
+                            <th>NIS</th>
+                            <th>Kelas</th>
+                            <th>Jurusan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+            students.forEach(student => {
+                tableHTML += `
+                    <tr>
+                        <td>${student.nama}</td>
+                        <td>${student.nis}</td>
+                        <td>${student.kelas}</td>
+                        <td>${student.jurusanText}</td>
+                    </tr>
+                `;
+            });
+            tableHTML += '</tbody></table>';
+            listContent.innerHTML = tableHTML;
+        }
+
+        // Fungsi untuk menampilkan peringatan
+        function showWarning(message) {
+            warningDiv.textContent = message;
+            warningDiv.style.display = 'block';
+            successDiv.style.display = 'none';
+            setTimeout(() => { warningDiv.style.display = 'none'; }, 5000);
+        }
+
+        // Fungsi untuk menampilkan sukses
+        function showSuccess(message) {
+            successDiv.textContent = message;
+            successDiv.style.display = 'block';
+            warningDiv.style.display = 'none';
+            setTimeout(() => { successDiv.style.display = 'none'; }, 5000);
+        }
+
+        // Event listener untuk submit form
+        dataForm.addEventListener('submit', async function(event) {
             event.preventDefault();
 
-            // Ambil nilai dari setiap input
-            const nama = document.getElementById('nama').value;
-            const nis = document.getElementById('nis').value;
-            const kelas = document.getElementById('kelas').value;
-            const jurusan = document.getElementById('jurusan').value;
+            // Ambil nilai dari input
+            const nama = document.getElementById('nama').value.trim();
+            const nis = document.getElementById('nis').value.trim();
+            const kelasValue = document.getElementById('kelas').value;
+            const jurusanValue = document.getElementById('jurusan').value;
 
-            // Tampilkan data yang diinput ke area output
-            document.getElementById('output-nama').textContent = nama;
-            document.getElementById('output-nis').textContent = nis;
-            document.getElementById('output-kelas').textContent = kelas;
-            document.getElementById('output-jurusan').textContent = jurusan;
+            // Validasi dasar
+            if (!nama || !nis || !kelasValue || !jurusanValue) {
+                showWarning('Semua field harus diisi!');
+                return;
+            }
 
-            // Tampilkan div output
-            dataOutputDiv.style.display = 'block';
+            const data = {
+                nama: nama,
+                nis: nis,
+                kelas: kelasValue,
+                jurusanText: getSelectedText('jurusan')
+            };
 
-            // Opsional: Reset form setelah data ditampilkan
-            dataForm.reset();
+            // Kirim ke spreadsheet
+            const spreadsheetResult = await saveToSpreadsheet(data);
 
-            // Dalam implementasi nyata (backend), data ini akan dikirim 
-            // menggunakan AJAX/Fetch ke server untuk disimpan di database.
-            
-            alert('Data siswa berhasil disimpan (secara lokal di browser). Cek bagian "Data Terakhir yang Disimpan".');
+            if (spreadsheetResult.status === 'success') {
+                // Simpan ke localStorage sebagai fallback
+                saveToLocalStorage(data);
+
+                // Tampilkan data terakhir
+                document.getElementById('output-nama').textContent = nama;
+                document.getElementById('output-nis').textContent = nis;
+                document.getElementById('output-kelas').textContent = kelasValue;
+                document.getElementById('output-jurusan').textContent = getSelectedText('jurusan');
+
+                // Update tampilan
+                dataOutputDiv.style.display = 'block';
+                clearAllBtn.style.display = 'inline-block';
+                displayStudents();
+
+                // Reset form
+                dataForm.reset();
+
+                showSuccess(spreadsheetResult.message + ' Data juga disimpan secara lokal untuk tampilan.');
+            } else {
+                showWarning(spreadsheetResult.message);
+                // Tetap simpan ke lokal jika spreadsheet gagal
+                if (saveToLocalStorage(data)) {
+                    showSuccess('Data disimpan secara lokal sebagai fallback.');
+                }
+            }
         });
+
+        // Event listener untuk hapus data lokal (tidak mempengaruhi spreadsheet)
+        clearAllBtn.addEventListener('click', function() {
+            if (confirm('Yakin ingin menghapus data lokal? (Data di spreadsheet tetap aman)')) {
+                localStorage.removeItem('students');
+                displayStudents();
+                dataOutputDiv.style.display = 'none';
+                clearAllBtn.style.display = 'none';
+                alert('Data lokal telah dihapus. Cek spreadsheet untuk data asli.');
+            }
+        });
+
+        // Muat data lokal awal saat halaman dimuat
+        displayStudents();
+        if (localStorage.getItem('students')) {
+            dataOutputDiv.style.display = 'block';
+            clearAllBtn.style.display = 'inline-block';
+        }
+
+        // Catatan: Data utama disimpan di Google Spreadsheet. Daftar lokal hanya untuk tampilan cepat.
     </script>
-</body>
-</html>
